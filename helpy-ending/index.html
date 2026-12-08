@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>헬피엔딩: 대학생 생존 시뮬레이션</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="phone-frame">
+        <div class="screen">
+            <!-- 멘탈 위기 배너 -->
+            <div id="crisis-banner" class="crisis-banner" style="display: none;">
+                ⚠️ 경고: 멘탈이 위험 수준입니다!
+            </div>
+
+            <!-- 상단 헤더 -->
+            <header class="game-header">
+                <div class="profile-section">
+                    <div id="user-avatar" class="avatar">😊</div>
+                    <div>
+                        <div style="font-size: 13px; font-weight: bold; color: #fff;">대학생 이우민</div>
+                        <div id="user-status" style="font-size: 10px; color: #dcdde1;">건강함</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" id="bgm-toggle-btn" class="bgm-btn playing" onclick="toggleBgm()">🎵 BGM ON</button>
+                    <div id="turn-badge" class="turn-info">1주차 (평일)</div>
+                </div>
+            </header>
+
+            <!-- 스탯 대시보드 (학점 / 잔고 / 멘탈 / 행동력) -->
+            <section class="stats-container">
+                <div id="card-gpa" class="stat-card">
+                    <span class="stat-label">학점 (GPA)</span>
+                    <span id="val-gpa" class="stat-val">3.50</span>
+                </div>
+                <div id="card-money" class="stat-card">
+                    <span class="stat-label">통장 잔고</span>
+                    <span id="val-money" class="stat-val">300,000원</span>
+                </div>
+                <div id="card-mental" class="stat-card">
+                    <span class="stat-label">멘탈 (Mental)</span>
+                    <span id="val-mental" class="stat-val">80%</span>
+                </div>
+                <div id="card-ap" class="stat-card">
+                    <span class="stat-label">행동력 (AP)</span>
+                    <span id="val-ap" class="stat-val">2</span>
+                </div>
+            </section>
+
+            <!-- 메인 캐릭터 일러스트 레이어 -->
+            <div id="main-character-layer" class="main-character-layer"></div>
+
+            <!-- 로그 및 선택지 영역 -->
+            <main class="viewport">
+                <div id="story-log" class="story-card">
+                    <div class="log-msg">> 헬피엔딩 대학 생활이 시작되었습니다. 스탯을 관리하고 살아남으세요!</div>
+                </div>
+
+                <!-- 평일 선택지 -->
+                <div id="action-weekday" class="action-grid">
+                    <button type="button" class="game-btn" style="background:#3498db;" onclick="openMinigameSelect('study')">
+                        📖 공부하기
+                        <span style="font-size:10px; font-weight:normal;">미니게임 선택</span>
+                    </button>
+                    <button type="button" class="game-btn" style="background:#f39c12;" onclick="openMinigameSelect('work')">
+                        💰 알바하기
+                        <span style="font-size:10px; font-weight:normal;">미니게임 선택</span>
+                    </button>
+                    <button type="button" class="game-btn" style="background:#2ecc71;" onclick="actionRest()">
+                        ☕ 휴식하기
+                        <span style="font-size:10px; font-weight:normal;">멘탈 회복</span>
+                    </button>
+                    <button type="button" class="game-btn" style="background:#9b59b6;" onclick="openShop()">
+                        🛍️ 상점 가기
+                        <span style="font-size:10px; font-weight:normal;">에너지 드링크 (15만원)</span>
+                    </button>
+                </div>
+
+                <!-- 주말 선택지 -->
+                <div id="action-weekend" class="action-grid">
+                    <button type="button" class="game-btn" style="background:#e67e22;" onclick="weekendWork()">
+                        📦 물류 특근
+                        <span style="font-size:10px; font-weight:normal;">상자 분류</span>
+                    </button>
+                    <button type="button" class="game-btn" style="background:#8e44ad;" onclick="weekendDrink()">
+                        🍻 동기 술자리
+                        <span style="font-size:10px; font-weight:normal;">텐션 밸런스</span>
+                    </button>
+                    <button type="button" class="game-btn" style="background:#27ae60;" onclick="weekendRest()">
+                        🌿 주말 힐링
+                        <span style="font-size:10px; font-weight:normal;">넷플릭스 정주행</span>
+                    </button>
+                    <button type="button" class="game-btn" style="background:#34495e;" onclick="nextPhase()">
+                        ⏭️ 다음 주로
+                        <span style="font-size:10px; font-weight:normal;">주말 마무리</span>
+                    </button>
+                </div>
+
+                <!-- 7주차 벼락치기 버튼 -->
+                <button type="button" id="cram-btn" class="game-btn" style="display:none; width:100%; background:#e74c3c;" onclick="actionCram()">
+                    🔥 7주차 밤샘 벼락치기 강행 (학점 +0.50 / 멘탈 -50%)
+                </button>
+            </main>
+
+            <!-- 하단 네비게이션 -->
+            <nav class="nav-bar">
+                <button type="button" class="nav-btn active" onclick="switchNavTab(this, 'main')">🏠<span>메인</span></button>
+                <button type="button" class="nav-btn" onclick="switchNavTab(this, 'stats'); openStatsModal();">📊<span>스탯</span></button>
+                <button type="button" class="nav-btn" onclick="switchNavTab(this, 'bag'); openInventoryModal();">🎒<span>가방</span></button>
+                <button type="button" class="nav-btn" onclick="switchNavTab(this, 'setting'); openCustomTab();">⚙️<span>설정</span></button>
+            </nav>
+
+            <!-- 성향 선택 모달 -->
+            <div id="modal-trait" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">✨ 시작 성향 선택</div>
+                    <div class="modal-desc">15주 생존 전략을 결정할 성향을 골라주세요!</div>
+                    <button type="button" class="modal-btn" onclick="selectTrait('study')">📚 벼락치기형 (학점 효율 +0.05)</button>
+                    <button type="button" class="modal-btn" onclick="selectTrait('work')">💰 알바왕형 (수당 +40,000원)</button>
+                    <button type="button" class="modal-btn" onclick="selectTrait('mental')">🧠 멘탈갑형 (휴식 멘탈 +10%)</button>
+                </div>
+            </div>
+
+            <!-- 일반 이벤트 모달 -->
+            <div id="modal-event" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div id="m-title" class="modal-title">알림</div>
+                    <div id="m-desc" class="modal-desc">내용</div>
+                    <button type="button" class="modal-btn" onclick="closeModal()">확인</button>
+                </div>
+            </div>
+
+            <!-- SNS 모달 -->
+            <div id="modal-sns" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div id="sns-tag" style="font-size:11px; color:#e67e22; font-weight:bold; margin-bottom:4px;">SNS</div>
+                    <div id="sns-title" class="modal-title">제목</div>
+                    <div id="sns-desc" class="modal-desc">내용</div>
+                    <button type="button" class="modal-btn" onclick="closeSnsModal()">닫기</button>
+                </div>
+            </div>
+
+            <!-- 미니게임 선택 모달 -->
+            <div id="modal-minigame-select" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div id="modal-title" class="modal-title">활동 선택</div>
+                    <div id="modal-desc" class="modal-desc">원하는 미니게임을 고르세요.</div>
+                    <div id="minigame-options"></div>
+                    <button type="button" class="modal-btn" style="background:#7f8c8d;" onclick="closeMinigameModal()">취소</button>
+                </div>
+            </div>
+
+            <!-- 1. 에임 미니게임 -->
+            <div id="modal-aim-game" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">🎯 집중력 에임 (남은 시간: <span id="aim-timer">3.0</span>s)</div>
+                    <div class="modal-desc">타겟을 3번 클릭하세요!</div>
+                    <div id="aim-container" style="position:relative; width:100%; height:160px; background:#f1f2f6; border-radius:12px; overflow:hidden;">
+                        <button type="button" id="aim-target" onclick="clickAimTarget()" style="display:none;">🎯</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 전공 서적 번호 기억 미니게임 -->
+            <div id="modal-memory-game" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">🔢 전공 서적 번호 기억</div>
+                    <div class="modal-desc">반짝이는 번호 순서를 똑같이 누르세요!</div>
+                    <div class="memory-grid">
+                        <button type="button" id="mem-0" class="mem-btn" onclick="clickMemoryBtn(0)">1</button>
+                        <button type="button" id="mem-1" class="mem-btn" onclick="clickMemoryBtn(1)">2</button>
+                        <button type="button" id="mem-2" class="mem-btn" onclick="clickMemoryBtn(2)">3</button>
+                        <button type="button" id="mem-3" class="mem-btn" onclick="clickMemoryBtn(3)">4</button>
+                        <button type="button" id="mem-4" class="mem-btn" onclick="clickMemoryBtn(4)">5</button>
+                        <button type="button" id="mem-5" class="mem-btn" onclick="clickMemoryBtn(5)">6</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 코딩 과제 벼락치기 (타이밍 바) -->
+            <div id="modal-study-game" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">💻 코딩 과제 벼락치기</div>
+                    <div class="modal-desc">초록 구간에 바가 왔을 때 멈추세요!</div>
+                    <div class="timing-track" id="study-track">
+                        <div class="timing-zone"></div>
+                        <div id="study-bar"></div>
+                    </div>
+                    <button type="button" class="modal-btn" style="background:#2ed573;" onclick="stopStudyGame()">멈추기!</button>
+                </div>
+            </div>
+
+            <!-- 4. 편의점 바코드 연타 -->
+            <div id="modal-work-game" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">🛒 바코드 스캔 연타 (<span id="tap-timer">3.0</span>s)</div>
+                    <div class="modal-desc">횟수: <strong id="tap-count">0 / 5</strong></div>
+                    <div style="width:100%; height:14px; background:#dfe4ea; border-radius:7px; overflow:hidden; margin-bottom:12px;">
+                        <div id="tap-fill" style="width:0%; height:100%; background:#ffa502; transition:width 0.1s;"></div>
+                    </div>
+                    <button type="button" class="modal-btn" style="background:#ffa502;" onclick="doTapWork()">스캔 연타!</button>
+                </div>
+            </div>
+
+            <!-- 5. 물류창고 상자 분류 -->
+            <div id="modal-weekend-work-game" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">📦 상자 분류 (<span id="box-timer">4.0</span>s)</div>
+                    <div id="box-type-display" class="modal-desc" style="font-size:15px; font-weight:bold; color:#2f3542;">준비중...</div>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" class="modal-btn box-btn-left" onclick="checkBoxSort('left')">⬅️ 일반 (왼쪽)</button>
+                        <button type="button" class="modal-btn box-btn-right" onclick="checkBoxSort('right')">신선 (오른쪽) ➡️</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. 카페 알바 반응속도 테스트 -->
+            <div id="modal-cafe-game" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">☕ 카페 주문 반응속도 (<span id="cafe-timer">4.0</span>s)</div>
+                    <div class="modal-desc">불이 켜진 버튼을 빠르게 누르세요! (<strong id="cafe-score">0 / 4</strong>)</div>
+                    <div class="cafe-pad-grid">
+                        <button type="button" id="cafe-pad-0" class="cafe-pad-btn" onclick="clickCafePad(0)">☕ 아메리카노</button>
+                        <button type="button" id="cafe-pad-1" class="cafe-pad-btn" onclick="clickCafePad(1)">🥛 카페라떼</button>
+                        <button type="button" id="cafe-pad-2" class="cafe-pad-btn" onclick="clickCafePad(2)">🍵 말차라떼</button>
+                        <button type="button" id="cafe-pad-3" class="cafe-pad-btn" onclick="clickCafePad(3)">🧊 아이스티</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. 동기 술자리 (타이밍 바) -->
+            <div id="modal-drink-game" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">🍻 동기 술자리 텐션</div>
+                    <div class="modal-desc">초록 적정 텐션 구간에 바가 왔을 때 멈추세요!</div>
+                    <div class="timing-track" id="drink-track">
+                        <div class="timing-zone"></div>
+                        <div id="drink-bar"></div>
+                    </div>
+                    <button type="button" class="modal-btn" style="background:#ff6b6b;" onclick="stopDrinkGame()">텐션 고정!</button>
+                </div>
+            </div>
+
+            <!-- 스탯 / 가방 / 설정 모달 -->
+            <div id="modal-stats-detail" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">📊 현재 스탯 요약</div>
+                    <div id="stats-detail-content" class="modal-desc"></div>
+                    <button type="button" class="modal-btn" onclick="closeStatsModal()">닫기</button>
+                </div>
+            </div>
+            <div id="modal-inventory" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">🎒 가방</div>
+                    <div class="modal-desc">전공 서적, 학생증, 비상용 에너지 드링크가 들어 있습니다.</div>
+                    <button type="button" class="modal-btn" onclick="closeInventoryModal()">닫기</button>
+                </div>
+            </div>
+            <div id="modal-settings" class="modal-overlay" style="display:none;">
+                <div class="modal-box">
+                    <div class="modal-title">⚙️ 사운드 설정</div>
+
+                    <div class="setting-row">
+                        <span class="setting-label">🔊 효과음</span>
+                        <button type="button" id="sfx-toggle-btn" class="setting-toggle-btn on" onclick="toggleSfx()">ON</button>
+                    </div>
+
+                    <div class="setting-slider-group">
+                        <div class="setting-slider-header">
+                            <span>🎚️ 효과음 크기</span>
+                            <span id="sfx-volume-val">100%</span>
+                        </div>
+                        <input type="range" id="sfx-volume-slider" class="setting-slider" min="0" max="100" value="100" oninput="setSfxVolume(this.value)">
+                    </div>
+
+                    <div class="setting-slider-group">
+                        <div class="setting-slider-header">
+                            <span>🎵 배경음악 크기</span>
+                            <span id="bgm-volume-val">30%</span>
+                        </div>
+                        <input type="range" id="bgm-volume-slider" class="setting-slider" min="0" max="100" value="30" oninput="setBgmVolume(this.value)">
+                    </div>
+
+                    <button type="button" class="modal-btn" onclick="closeSettingsModal()">닫기</button>
+                </div>
+            </div>
+
+            <!-- 15주차 엔딩 모달 -->
+            <div id="modal-ending" class="modal-overlay" style="display:none;">
+                <div class="modal-box ending-box">
+                    <div id="ending-badge" class="ending-badge">ENDING</div>
+                    <div id="ending-title" class="modal-title">엔딩 제목</div>
+                    <img id="ending-image" src="images/ending_normal.png" alt="엔딩 일러스트" class="ending-img" onerror="this.style.display='none';">
+                    <div id="ending-desc" class="modal-desc">엔딩 설명</div>
+                    <div id="ending-stats" class="ending-stats"></div>
+                    <button type="button" class="modal-btn" style="background:#2ed573;" onclick="restartGame()">🔄 다시 시작하기</button>
+                </div>
+            </div>
+
+            <!-- BGM 오디오 -->
+            <audio id="bgm-audio" src="assets/bgm.mp3" loop preload="auto"></audio>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
